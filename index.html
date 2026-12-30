@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الخزنة الرقمية — محاكي التشفير الكلاسيكي</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="bg-anim"></div>
+    <div class="bg-grid"></div>
+
+    <div class="app">
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="logo"></div>
+                <div>
+                    <span>الخزنة الرقمية</span>
+                    <small>محاكي التشفير الكلاسيكي — خمس خوارزميات</small>
+                </div>
+            </div>
+            <div class="live"><span class="dot"></span> محرك حي • تحديث فوري</div>
+        </header>
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="side-title">الخوارزميات</div>
+            <div class="nav-item active" data-view="caesar"><span class="ic">Ⅰ</span> قيصر</div>
+            <div class="nav-item" data-view="affine"><span class="ic">Ⅱ</span> أفين</div>
+            <div class="nav-item" data-view="vigenere"><span class="ic">Ⅲ</span> فيجينير</div>
+            <div class="nav-item" data-view="hill2"><span class="ic">Ⅳ</span> هيل 2×2</div>
+            <div class="nav-item" data-view="hill3"><span class="ic">Ⅴ</span> هيل 3×3 + B</div>
+            <div class="side-title" style="margin-top:18px">أدوات</div>
+            <div class="nav-item" data-view="compare"><span class="ic">⚖</span> لوحة المقارنة</div>
+            <div class="nav-item" data-view="docs"><span class="ic">؟</span> توثيق الخوارزميات</div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main" id="main">
+
+            <!-- ================= CAESAR ================= -->
+            <section class="view active" id="view-caesar">
+                <div class="tabs">
+                    <div class="tab active" data-tab="lab">المختبر</div>
+                    <div class="tab" data-tab="keyspace">فضاء المفتاح</div>
+                    <div class="tab" data-tab="resultspace">فضاء النتيجة</div>
+                </div>
+
+                <div class="tab-content" data-tab="lab">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>المدخلات <span class="tag">نص + مفتاح</span></h3>
+                            <div class="field">
+                                <label>النص الأصلي <b>A–Z</b></label>
+                                <textarea id="caesar-plain" spellcheck="false">HELLO WORLD</textarea>
+                            </div>
+                            <div class="field">
+                                <label>المفتاح (الإزاحة) <b id="caesar-key-val">3</b></label>
+                                <input type="range" id="caesar-key" min="0" max="25" value="3">
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn primary" id="caesar-enc">تشفير</button>
+                                <button class="btn purple" id="caesar-dec">فك التشفير</button>
+                                <button class="btn gold" id="caesar-example">مثال: HELLO→KHOOR</button>
+                            </div>
+                            <div class="explainer" id="caesar-exp">
+                                <b>كيف يعمل؟</b> كل حرف يُزاح بمقدار المفتاح داخل الأبجدية اللاتينية (26 حرفاً). الحروف
+                                غير الأبجدية تبقى كما هي، وحالة الأحرف (كبير/صغير) تُحفظ.
+                                <div class="why">
+                                    <b>لماذا؟</b> لأنه إزاحة دورية: <span class="mono">(c − offset + key) mod 26 +
+                                        offset</span>. فك التشفير هو نفسه بإزاحة <span class="mono">26 − key</span>،
+                                    لذلك الدالتان متطابقتان منطقياً.
+                                </div>
+                                <span class="why-toggle">لماذا؟ ▾</span>
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>النتيجة <span class="tag">مباشر</span></h3>
+                            <div class="field">
+                                <label>النص المشفّر <b class="mono" id="caesar-out-meta"></b></label>
+                                <div class="result-box" id="caesar-out"></div>
+                            </div>
+                            <div class="field">
+                                <label>فك التشفير (تحقق الدائرة)</label>
+                                <div class="result-box" id="caesar-back"></div>
+                            </div>
+                            <div class="row">
+                                <span class="badge cyan">النص الأصلي</span>
+                                <span class="badge purple">المشفّر</span>
+                                <span class="badge gold">المفتاح</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="keyspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>حلقة الأبجدية <span class="tag">اسحب للتدوير</span></h3>
+                            <div class="svg-wrap" id="caesar-ring-wrap"></div>
+                            <div class="small center" style="margin-top:8px">اسحب الحلقة لتدوير المفتاح — العلامة
+                                الذهبية تشير إلى الإزاحة الحالية.</div>
+                        </div>
+                        <div class="panel">
+                            <h3>شريط الإزاحة <span class="tag">26 موضعاً</span></h3>
+                            <div id="caesar-strip" class="result-box" style="gap:3px"></div>
+                            <div class="explainer">
+                                كل موضع يمثل مفتاحاً محتملاً. اضغط على أي موضع لتطبيق ذلك المفتاح فوراً.
+                                <div class="why">مساحة المفاتيح = 26 فقط، ما يجعل القوة الغاشمة ممكنة يدوياً.</div>
+                                <span class="why-toggle">لماذا؟ ▾</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="resultspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>جدار القوة الغاشمة <span class="tag">26 محاولة</span></h3>
+                            <div class="btn-row" style="margin-bottom:10px">
+                                <button class="btn primary" id="caesar-brute">ابدأ المسح</button>
+                                <button class="btn" id="caesar-brute-clear">مسح</button>
+                            </div>
+                            <div class="brute-wall" id="caesar-brute-wall"></div>
+                        </div>
+                        <div class="panel">
+                            <h3>ترددات الأحرف <span class="tag">النص المشفّر</span></h3>
+                            <div class="svg-wrap" id="caesar-freq"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= AFFINE ================= -->
+            <section class="view" id="view-affine">
+                <div class="tabs">
+                    <div class="tab active" data-tab="lab">المختبر</div>
+                    <div class="tab" data-tab="keyspace">فضاء المفتاح</div>
+                    <div class="tab" data-tab="resultspace">فضاء النتيجة</div>
+                </div>
+
+                <div class="tab-content" data-tab="lab">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>المدخلات <span class="tag">a, b</span></h3>
+                            <div class="field">
+                                <label>النص الأصلي <b>A–Z</b></label>
+                                <textarea id="affine-plain" spellcheck="false">HELLO WORLD</textarea>
+                            </div>
+                            <div class="row">
+                                <div class="field" style="flex:1">
+                                    <label>المعامل a <b id="affine-a-val">5</b></label>
+                                    <input type="range" id="affine-a" min="1" max="25" value="5">
+                                </div>
+                                <div class="field" style="flex:1">
+                                    <label>الإزاحة b <b id="affine-b-val">8</b></label>
+                                    <input type="range" id="affine-b" min="0" max="25" value="8">
+                                </div>
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn primary" id="affine-enc">تشفير</button>
+                                <button class="btn purple" id="affine-dec">فك التشفير</button>
+                                <button class="btn danger" id="affine-bad">جرّب a=2</button>
+                                <button class="btn gold" id="affine-example">مثال: HELLO→RCLLA</button>
+                            </div>
+                            <div class="explainer">
+                                <b>كيف يعمل؟</b> <span class="mono">C = (a·P + b) mod 26</span>. يجب أن يكون <span
+                                    class="mono">gcd(a,26)=1</span> ليوجد معكوس.
+                                <div class="why">لأن 26 = 2×13، فإن a يجب ألا يقبل القسمة على 2 أو 13. القيم الصالحة:
+                                    1,3,5,7,9,11,15,17,19,21,23,25.</div>
+                                <span class="why-toggle">لماذا؟ ▾</span>
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>النتيجة <span class="tag">مباشر</span></h3>
+                            <div class="field">
+                                <label>النص المشفّر</label>
+                                <div class="result-box" id="affine-out"></div>
+                            </div>
+                            <div class="field">
+                                <label>فك التشفير</label>
+                                <div class="result-box" id="affine-back"></div>
+                            </div>
+                            <div class="row">
+                                <span class="badge cyan">النص</span>
+                                <span class="badge purple">المشفّر</span>
+                                <span class="badge gold">a,b</span>
+                                <span class="badge" id="affine-inv-badge">a⁻¹</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="keyspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>شبكة المفاتيح 26×26 <span class="tag">a صف، b عمود</span></h3>
+                            <div class="svg-wrap" id="affine-grid-wrap"></div>
+                            <div class="small center" style="margin-top:8px">الخلايا المضيئة صالحة (gcd(a,26)=1)،
+                                الداكنة الحمراء غير قابلة للعكس. اضغط خلية لتطبيقها.</div>
+                        </div>
+                        <div class="panel">
+                            <h3>مخطط الأوتار <span class="tag">دائرة 26</span></h3>
+                            <div class="svg-wrap" id="affine-chord-wrap"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="resultspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>جدار القوة الغاشمة <span class="tag">312 مفتاحاً صالحاً</span></h3>
+                            <div class="btn-row" style="margin-bottom:10px">
+                                <button class="btn primary" id="affine-brute">ابدأ المسح</button>
+                                <button class="btn" id="affine-brute-clear">مسح</button>
+                            </div>
+                            <div class="brute-wall" id="affine-brute-wall"></div>
+                        </div>
+                        <div class="panel">
+                            <h3>خريطة حرارية للمخرجات <span class="tag">أول حرف</span></h3>
+                            <div class="svg-wrap" id="affine-heat"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIGENERE ================= -->
+            <section class="view" id="view-vigenere">
+                <div class="tabs">
+                    <div class="tab active" data-tab="lab">المختبر</div>
+                    <div class="tab" data-tab="keyspace">فضاء المفتاح</div>
+                    <div class="tab" data-tab="resultspace">فضاء النتيجة</div>
+                </div>
+
+                <div class="tab-content" data-tab="lab">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>المدخلات <span class="tag">نص + كلمة مفتاح</span></h3>
+                            <div class="field">
+                                <label>النص الأصلي</label>
+                                <textarea id="vig-plain" spellcheck="false">HELLO WORLD</textarea>
+                            </div>
+                            <div class="field">
+                                <label>كلمة المفتاح <b>A–Z</b></label>
+                                <input type="text" id="vig-key" value="KEY" spellcheck="false">
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn primary" id="vig-enc">تشفير</button>
+                                <button class="btn purple" id="vig-dec">فك التشفير</button>
+                                <button class="btn gold" id="vig-example">مثال: KEY → RIJVS</button>
+                            </div>
+                            <div class="explainer">
+                                <b>كيف يعمل؟</b> لكل حرف، يُستخدم حرف من المفتاح بالتناوب (المؤشر يتقدم فقط عند الحروف).
+                                الإزاحة = قيمة حرف المفتاح.
+                                <div class="why">لماذا التناوب؟ لأن المفتاح يقاوم تحليل التردد: نفس الحرف الأصلي يُشفّر
+                                    بطرق مختلفة حسب موضعه.</div>
+                                <span class="why-toggle">لماذا؟ ▾</span>
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>النتيجة <span class="tag">مباشر</span></h3>
+                            <div class="field">
+                                <label>شريط المفتاح المتزامن</label>
+                                <div class="result-box" id="vig-key-ribbon"></div>
+                            </div>
+                            <div class="field">
+                                <label>النص المشفّر</label>
+                                <div class="result-box" id="vig-out"></div>
+                            </div>
+                            <div class="field">
+                                <label>فك التشفير</label>
+                                <div class="result-box" id="vig-back"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="keyspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>Tabula Recta <span class="tag">26×26</span></h3>
+                            <div class="svg-wrap" id="vig-tabula"></div>
+                            <div class="small center" style="margin-top:8px">المسار المتوهج يتبع تشفير كل حرف في النص.
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>مكعب المفتاح 26³ <span class="tag">اسحب للتدوير</span></h3>
+                            <div class="svg-wrap" id="vig-cube"></div>
+                            <div class="small center" style="margin-top:8px">مفتاح من 3 أحرف = نقطة داخل مكعب 26×26×26.
+                                اسحب لتدويره.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="resultspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>جدار القوة الغاشمة <span class="tag">عيّنة + تقدير</span></h3>
+                            <div class="btn-row" style="margin-bottom:10px">
+                                <button class="btn primary" id="vig-brute">ابدأ العيّنة</button>
+                                <button class="btn" id="vig-brute-clear">مسح</button>
+                            </div>
+                            <div class="brute-wall" id="vig-brute-wall"></div>
+                            <div class="small" id="vig-brute-est" style="margin-top:8px"></div>
+                        </div>
+                        <div class="panel">
+                            <h3>خريطة حرارية <span class="tag">أول حرف × مفتاح</span></h3>
+                            <div class="svg-wrap" id="vig-heat"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= HILL 2x2 ================= -->
+            <section class="view" id="view-hill2">
+                <div class="tabs">
+                    <div class="tab active" data-tab="lab">المختبر</div>
+                    <div class="tab" data-tab="keyspace">فضاء المفتاح</div>
+                    <div class="tab" data-tab="resultspace">فضاء النتيجة</div>
+                </div>
+
+                <div class="tab-content" data-tab="lab">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>المدخلات <span class="tag">مصفوفة 2×2</span></h3>
+                            <div class="field">
+                                <label>النص الأصلي (يُحوّل لأحرف كبيرة، تُحذف المسافات)</label>
+                                <textarea id="h2-plain" spellcheck="false">HELP</textarea>
+                            </div>
+                            <div class="field">
+                                <label>المصفوفة K <b>المحدد = <span id="h2-det" class="mono">…</span></b></label>
+                                <div class="matrix-editor" style="grid-template-columns:repeat(2,auto)" id="h2-matrix">
+                                    <input type="number" class="h2-k" data-i="0" value="3" min="0" max="25">
+                                    <input type="number" class="h2-k" data-i="1" value="3" min="0" max="25">
+                                    <input type="number" class="h2-k" data-i="2" value="2" min="0" max="25">
+                                    <input type="number" class="h2-k" data-i="3" value="5" min="0" max="25">
+                                </div>
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn primary" id="h2-enc">تشفير</button>
+                                <button class="btn purple" id="h2-dec">فك التشفير</button>
+                                <button class="btn gold" id="h2-example">مثال: HELP→HIAT</button>
+                                <button class="btn danger" id="h2-random">مصفوفة عشوائية</button>
+                            </div>
+                            <div class="explainer">
+                                <b>كيف يعمل؟</b> يقسم النص إلى أزواج، يضرب كل زوج في المصفوفة K ثم يأخذ mod 26. إن كان
+                                الطول فردياً يُضاف X.
+                                <div class="why">المحدد يجب أن يكون قابلاً للعكس mod 26، أي gcd(det,26)=1.</div>
+                                <span class="why-toggle">لماذا؟ ▾</span>
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>النتيجة <span class="tag">مباشر</span></h3>
+                            <div class="field">
+                                <label>النص المشفّر</label>
+                                <div class="result-box" id="h2-out"></div>
+                            </div>
+                            <div class="field">
+                                <label>فك التشفير</label>
+                                <div class="result-box" id="h2-back"></div>
+                            </div>
+                            <div class="row">
+                                <span class="badge cyan">النص</span>
+                                <span class="badge purple">المشفّر</span>
+                                <span class="badge gold" id="h2-inv-badge">K⁻¹</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="keyspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>الحلقة الحلقية 26×26 <span class="tag">أسهم P→C</span></h3>
+                            <div class="svg-wrap" id="h2-torus"></div>
+                            <div class="small center" style="margin-top:8px">السهم السماوي = النص الأصلي، البنفسجي =
+                                المشفّر. تتحرك بسلاسة عند تغيير K.</div>
+                        </div>
+                        <div class="panel">
+                            <h3>معاينة المصفوفة <span class="tag">حرارة</span></h3>
+                            <div class="svg-wrap" id="h2-heat"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="resultspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>جدار القوة الغاشمة <span class="tag">عيّنة</span></h3>
+                            <div class="btn-row" style="margin-bottom:10px">
+                                <button class="btn primary" id="h2-brute">ابدأ العيّنة</button>
+                                <button class="btn" id="h2-brute-clear">مسح</button>
+                            </div>
+                            <div class="brute-wall" id="h2-brute-wall"></div>
+                            <div class="small" id="h2-brute-est" style="margin-top:8px"></div>
+                        </div>
+                        <div class="panel">
+                            <h3>مختبر الانهيار الجليدي <span class="tag">حرف واحد</span></h3>
+                            <div class="field">
+                                <label>غيّر حرفاً واحداً في النص الأصلي</label>
+                                <div class="row">
+                                    <input type="text" id="h2-aval" value="HELP" style="flex:1" spellcheck="false">
+                                    <button class="btn gold" id="h2-aval-go">قارن</button>
+                                </div>
+                            </div>
+                            <div id="h2-diff" class="diff-grid"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= HILL 3x3 ================= -->
+            <section class="view" id="view-hill3">
+                <div class="tabs">
+                    <div class="tab active" data-tab="lab">المختبر</div>
+                    <div class="tab" data-tab="keyspace">فضاء المفتاح</div>
+                    <div class="tab" data-tab="resultspace">فضاء النتيجة</div>
+                </div>
+
+                <div class="tab-content" data-tab="lab">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>المدخلات <span class="tag">3×3 + B</span></h3>
+                            <div class="field">
+                                <label>النص الأصلي (الطول يجب أن يكون مضاعف 3)</label>
+                                <textarea id="h3-plain" spellcheck="false">HELLO WORLD</textarea>
+                            </div>
+                            <div class="field">
+                                <label>المصفوفة K</label>
+                                <div class="matrix-editor" style="grid-template-columns:repeat(3,auto)" id="h3-matrix">
+                                    <input type="number" class="h3-k" value="6" min="0" max="25">
+                                    <input type="number" class="h3-k" value="24" min="0" max="25">
+                                    <input type="number" class="h3-k" value="1" min="0" max="25">
+                                    <input type="number" class="h3-k" value="13" min="0" max="25">
+                                    <input type="number" class="h3-k" value="16" min="0" max="25">
+                                    <input type="number" class="h3-k" value="10" min="0" max="25">
+                                    <input type="number" class="h3-k" value="20" min="0" max="25">
+                                    <input type="number" class="h3-k" value="17" min="0" max="25">
+                                    <input type="number" class="h3-k" value="15" min="0" max="25">
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>المتجه B</label>
+                                <div class="vec-editor" id="h3-bvec">
+                                    <input type="number" class="h3-b" value="0" min="0" max="25">
+                                    <input type="number" class="h3-b" value="0" min="0" max="25">
+                                    <input type="number" class="h3-b" value="0" min="0" max="25">
+                                </div>
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn primary" id="h3-enc">تشفير</button>
+                                <button class="btn purple" id="h3-dec">فك التشفير</button>
+                                <button class="btn gold" id="h3-random">GKR عشوائي</button>
+                                <button class="btn danger" id="h3-badpad">اختبر خطأ الطول</button>
+                            </div>
+                            <div class="explainer">
+                                <b>كيف يعمل؟</b> <span class="mono">C = (K·P + B) mod 26</span>، ثم فك التشفير <span
+                                    class="mono">P = K⁻¹·(C − B) mod 26</span>.
+                                <div class="why">لا يوجد حشو في السودوكود لهذه الخوارزمية؛ لذلك الطول يجب أن يكون مضاعف
+                                    3 وإلا نعرض خطأً واضحاً.</div>
+                                <span class="why-toggle">لماذا؟ ▾</span>
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>النتيجة <span class="tag">مباشر</span></h3>
+                            <div class="field">
+                                <label>النص المشفّر</label>
+                                <div class="result-box" id="h3-out"></div>
+                            </div>
+                            <div class="field">
+                                <label>فك التشفير</label>
+                                <div class="result-box" id="h3-back"></div>
+                            </div>
+                            <div class="row">
+                                <span class="badge cyan">النص</span>
+                                <span class="badge purple">المشفّر</span>
+                                <span class="badge gold" id="h3-inv-badge">K⁻¹</span>
+                                <span class="badge" id="h3-det-badge">det</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="keyspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>مكعب 26³ <span class="tag">اسحب للتدوير</span></h3>
+                            <div class="svg-wrap" id="h3-cube"></div>
+                            <div class="small center" style="margin-top:8px">انتقال P → K·P → K·P+B يظهر كنقاط متوهجة
+                                داخل المكعب.</div>
+                        </div>
+                        <div class="panel">
+                            <h3>حرارة المصفوفة <span class="tag">3×3</span></h3>
+                            <div class="svg-wrap" id="h3-heat"></div>
+                            <div class="field" style="margin-top:10px">
+                                <label>مفتاح عشوائي جديد (GKR)</label>
+                                <button class="btn gold" id="h3-gkr">ولّد مصفوفة</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content hidden" data-tab="resultspace">
+                    <div class="grid2">
+                        <div class="panel">
+                            <h3>جدار القوة الغاشمة <span class="tag">عيّنة + تقدير</span></h3>
+                            <div class="btn-row" style="margin-bottom:10px">
+                                <button class="btn primary" id="h3-brute">ابدأ العيّنة</button>
+                                <button class="btn" id="h3-brute-clear">مسح</button>
+                            </div>
+                            <div class="brute-wall" id="h3-brute-wall"></div>
+                            <div class="small" id="h3-brute-est" style="margin-top:8px"></div>
+                        </div>
+                        <div class="panel">
+                            <h3>مختبر الانهيار الجليدي <span class="tag">انتشار كتلي</span></h3>
+                            <div class="field">
+                                <label>غيّر حرفاً واحداً</label>
+                                <div class="row">
+                                    <input type="text" id="h3-aval" value="HELLO WORLD" style="flex:1"
+                                        spellcheck="false">
+                                    <button class="btn gold" id="h3-aval-go">قارن</button>
+                                </div>
+                            </div>
+                            <div id="h3-diff" class="diff-grid"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= COMPARE ================= -->
+            <section class="view" id="view-compare">
+                <div class="panel">
+                    <h3>لوحة المقارنة <span class="tag">خمس خوارزميات</span></h3>
+                    <div id="cmp-bars"></div>
+                </div>
+                <div class="grid2" style="margin-top:16px">
+                    <div class="panel">
+                        <h3>مقياس الأمان <span class="tag">تقديري</span></h3>
+                        <div id="cmp-meter"></div>
+                    </div>
+                    <div class="panel">
+                        <h3>مجرة النتائج <span class="tag">عيّنة مشفّرات</span></h3>
+                        <div class="svg-wrap" id="cmp-galaxy" style="height:300px"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= ALGORITHM DOCUMENTATION ================= -->
+            <section class="view" id="view-docs">
+                <div class="panel doc-intro">
+                    <h3>توثيق الخوارزميات <span class="tag">من app.js</span></h3>
+                    <p>
+                        يشرح هذا الدليل دوال التشفير الرياضية فقط. تمثل الأحرف A–Z أرقاماً من 0 إلى 25،
+                        وتُجرى الحسابات بترديد 26 كي تبقى النتائج ضمن الأبجدية.
+                    </p>
+                    <div class="row">
+                        <span class="badge cyan">P: النص الأصلي</span>
+                        <span class="badge purple">C: النص المشفّر</span>
+                        <span class="badge gold">mod 26: باقي القسمة على 26</span>
+                    </div>
+                    <div class="explainer">
+                        <b>ملاحظة:</b> هذه خوارزميات كلاسيكية تعليمية، وليست مناسبة لحماية بيانات حقيقية.
+                    </div>
+                </div>
+
+                <div class="panel doc-intro">
+                    <h3>مفاتيح قراءة الشيفرة <span class="tag">مساعدات مشتركة</span></h3>
+                    <ul class="doc-points">
+                        <li><span class="mono">isLetter</span> يحدد A–Z أو a–z، و<span class="mono">isUpper</span> يختار الإزاحة المناسبة لحفظ حالة الحرف.</li>
+                        <li>في قيصر وأفين وفيجينير، يحدد <span class="mono">offset</span> حالة الحرف ويحوّل موضعه إلى رقم ثم يعيده إلى الحرف. أما هيل فيستخدم <span class="mono">charToInt</span> و<span class="mono">intToChar</span> للأحرف الكبيرة.</li>
+                        <li>تكرار <span class="mono">+26</span> قبل <span class="mono">% 26</span> يمنع ظهور باقي سالب عند فك التشفير.</li>
+                        <li><span class="mono">ModInverse</span> يبحث عن عدد يعيد حاصل الضرب إلى 1 بترديد 26؛ إن لم يوجد، لا يمكن فك التشفير بهذا المفتاح.</li>
+                        <li>في هيل، تضرب دوال المتجهات كل صف من K في مجموعة أرقام الحروف؛ ويُبنى معكوس K من المحددات والعوامل المرافقة.</li>
+                    </ul>
+                </div>
+
+                <div class="doc-grid">
+                    <article class="panel doc-card">
+                        <h3>01 — قيصر <span class="tag">CaesarEncrypt</span></h3>
+                        <p>يزيح كل حرف بعدد ثابت يحدده المفتاح. عند نهاية الأبجدية يعود العد إلى A.</p>
+                        <div class="doc-formula" dir="ltr">C = (P + key) mod 26</div>
+                        <ul class="doc-points">
+                            <li>تحافظ الدالة على حالة الحرف، وتترك المسافات والرموز كما هي.</li>
+                            <li><span class="mono">CaesarDecrypt</span> يعكس الإزاحة باستدعاء دالة التشفير مع <span class="mono">26 − key</span>.</li>
+                            <li>مثال: <span class="mono">HELLO</span> مع المفتاح 3 تصبح <span class="mono">KHOOR</span>.</li>
+                        </ul>
+                        <details class="doc-code">
+                            <summary>عرض دالة التشفير من app.js</summary>
+                            <pre dir="ltr"><code>function CaesarEncrypt(text, key) {
+    let result = "";
+    for (const c of text) {
+        if (isLetter(c)) {
+            const offset = isUpper(c) ? 65 : 97;
+            const encrypted = String.fromCharCode(((c.charCodeAt(0) - offset + key) % 26 + 26) % 26 + offset);
+            result += encrypted;
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}</code></pre>
+                        </details>
+                    </article>
+
+                    <article class="panel doc-card">
+                        <h3>02 — أفين <span class="tag">AffineEncrypt</span></h3>
+                        <p>يضرب رقم الحرف في <span class="mono">a</span> ثم يضيف الإزاحة <span class="mono">b</span>.</p>
+                        <div class="doc-formula" dir="ltr">C = (a × P + b) mod 26</div>
+                        <ul class="doc-points">
+                            <li>يجب أن يكون <span class="mono">gcd(a, 26) = 1</span> حتى يمكن عكس الضرب وفك التشفير.</li>
+                            <li><span class="mono">AffineDecrypt</span> يستخدم <span class="mono">ModInverse</span> لحساب <span class="mono">a⁻¹</span>، ثم يطبق <span class="mono">P = a⁻¹ × (C − b) mod 26</span>.</li>
+                            <li>تحافظ الدالة على حالة الأحرف وتترك الرموز كما هي. مع <span class="mono">a=5, b=8</span>: <span class="mono">HELLO → RCLLA</span>.</li>
+                        </ul>
+                        <details class="doc-code">
+                            <summary>عرض دالة التشفير من app.js</summary>
+                            <pre dir="ltr"><code>function AffineEncrypt(text, a, b) {
+    let result = "";
+    for (const c of text) {
+        if (isLetter(c)) {
+            const offset = isUpper(c) ? 65 : 97;
+            const p = c.charCodeAt(0) - offset;
+            const encrypted = ((a * p + b) % 26 + 26) % 26;
+            result += String.fromCharCode(encrypted + offset);
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}</code></pre>
+                        </details>
+                    </article>
+
+                    <article class="panel doc-card">
+                        <h3>03 — فيجينير <span class="tag">VigenereEncrypt</span></h3>
+                        <p>يشبه قيصر، لكن مقدار الإزاحة يتغير لكل حرف بحسب الحرف المقابل في المفتاح المتكرر.</p>
+                        <div class="doc-formula" dir="ltr">Cᵢ = (Pᵢ + K[i mod m]) mod 26</div>
+                        <ul class="doc-points">
+                            <li>يتقدم موضع المفتاح مع الأحرف فقط؛ المسافات والرموز لا تستهلك حرفاً من المفتاح.</li>
+                            <li><span class="mono">VigenereDecrypt</span> يطرح إزاحة المفتاح بدلاً من جمعها، مع إبقاء حالة النص.</li>
+                            <li>يجب أن يكون المفتاح أحرفاً لاتينية؛ مثال: <span class="mono">HELLO</span> مع <span class="mono">KEY</span> تصبح <span class="mono">RIJVS</span>.</li>
+                        </ul>
+                        <details class="doc-code">
+                            <summary>عرض دالة التشفير من app.js</summary>
+                            <pre dir="ltr"><code>function VigenereEncrypt(text, key) {
+    let result = "";
+    let keyIndex = 0;
+    const k = key.toUpperCase();
+    for (const c of text) {
+        if (isLetter(c)) {
+            const offset = isUpper(c) ? 65 : 97;
+            const keyShift = k.charCodeAt(keyIndex % k.length) - 65;
+            const encrypted = String.fromCharCode(((c.charCodeAt(0) - offset + keyShift) % 26 + 26) % 26 + offset);
+            result += encrypted;
+            keyIndex++;
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}</code></pre>
+                        </details>
+                    </article>
+
+                    <article class="panel doc-card">
+                        <h3>04 — هيل 2×2 <span class="tag">HillEncrypt</span></h3>
+                        <p>يجمع الحروف في أزواج، يحولها إلى متجه أرقام، ثم يضرب كل متجه في مصفوفة المفتاح.</p>
+                        <div class="doc-formula" dir="ltr">C = K × P mod 26</div>
+                        <ul class="doc-points">
+                            <li>تحول الدالة النص إلى أحرف كبيرة وتحذف المسافات، وتضيف X إذا كان عدد الأحرف فردياً.</li>
+                            <li><span class="mono">HillDecrypt</span> يضرب كل زوج في معكوس المصفوفة <span class="mono">K⁻¹</span> بترديد 26.</li>
+                            <li>يشترط أن يكون محدد K قابلاً للعكس: <span class="mono">gcd(det(K), 26) = 1</span>.</li>
+                            <li>مثال: <span class="mono">K=[[3,3],[2,5]]</span> يحول <span class="mono">HELP</span> إلى <span class="mono">HIAT</span>.</li>
+                        </ul>
+                        <details class="doc-code">
+                            <summary>عرض دالة التشفير من app.js</summary>
+                            <pre dir="ltr"><code>function HillEncrypt(plaintext, K) {
+    plaintext = plaintext.toUpperCase().replace(/ /g, "");
+    if (plaintext.length % 2 !== 0) plaintext += "X";
+    let result = "";
+    for (let i = 0; i &lt; plaintext.length; i += 2) {
+        const P = [charToInt(plaintext[i]), charToInt(plaintext[i + 1])];
+        const C = MultiplyMatrixVector2(K, P);
+        result += intToChar(C[0]) + intToChar(C[1]);
+    }
+    return result;
+}</code></pre>
+                        </details>
+                    </article>
+
+                    <article class="panel doc-card">
+                        <h3>05 — هيل 3×3 + B <span class="tag">EncryptVector</span></h3>
+                        <p>يعالج الأحرف في مجموعات من ثلاثة، ويضيف المتجه B إلى حاصل ضرب مصفوفة المفتاح.</p>
+                        <div class="doc-formula" dir="ltr">C = (K × P + B) mod 26</div>
+                        <ul class="doc-points">
+                            <li>تزيل دالة النص المسافات وتحوله إلى أحرف كبيرة؛ يجب أن يكون طوله من مضاعفات 3، ولا يوجد حشو.</li>
+                            <li><span class="mono">DecryptVector</span> يطرح B أولاً، ثم يضرب الناتج في <span class="mono">K⁻¹</span>.</li>
+                            <li>يجب أن تكون K قابلة للعكس بترديد 26. المثال <span class="mono">ACT → POH</span> يستخدم مصفوفة المفتاح المعروضة في المختبر و <span class="mono">B = [0, 0, 0]</span>.</li>
+                        </ul>
+                        <details class="doc-code">
+                            <summary>عرض دوال التشفير من app.js</summary>
+                            <pre dir="ltr"><code>function hill3Encrypt(plaintext, K, B) {
+    plaintext = plaintext.toUpperCase().replace(/ /g, '');
+    if (plaintext.length % 3 !== 0) {
+        throw new Error('الطول يجب أن يكون مضاعف 3 (لا يوجد حشو في هذه الخوارزمية)');
+    }
+    let result = '';
+    for (let i = 0; i &lt; plaintext.length; i += 3) {
+        const P = Crypto.TextToVector(plaintext.slice(i, i + 3));
+        const C = Crypto.EncryptVector(P, K, B);
+        result += Crypto.VectorToText(C);
+    }
+    return result;
+}
+
+function EncryptVector(P, K, B) {
+    const C = MultiplyMatrixVector3(K, P);
+    for (let i = 0; i &lt; 3; i++) C[i] = ((C[i] + B[i]) % 26 + 26) % 26;
+    return C;
+}</code></pre>
+                        </details>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ================= ABOUT ================= -->
+            <section class="view" id="view-about">
+                <div class="panel">
+                    <h3>عن التطبيق <span class="tag">خزنة رقمية</span></h3>
+                    <p class="small" style="line-height:1.9">
+                        هذا التطبيق يحاكي خمس خوارزميات تشفير كلاسيكية انطلاقاً من سودوكود محدد.
+                        المحرك الرياضي مطابق حرفياً للمنطق الموصوف، والواجهة تفاعلية بالكامل مع رسوم متحركة
+                        لكل تغيير. يعمل دون إنترنت ودون أي مكتبات خارجية.
+                    </p>
+                    <div class="explainer open">
+                        <b>ملاحظات التصميم:</b>
+                        <div class="why" style="display:block">
+                            • جميع الدوال الرياضية داخل <span class="mono">Crypto</span> ولا تلمس DOM.<br>
+                            • الحالة في <span class="mono">App.state</span> وإعادة الرسم عبر <span
+                                class="mono">App.render()</span>.<br>
+                            • الألوان الدلالية: سماوي = نص أصلي، بنفسجي = مشفّر، ذهبي = مفتاح، رمادي = غير صالح، أحمر =
+                            خطأ.<br>
+                            • يحترم <span class="mono">prefers-reduced-motion</span>.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <div class="toasts" id="toasts"></div>
+    <div class="tip" id="tip"></div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
